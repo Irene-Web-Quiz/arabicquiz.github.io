@@ -239,7 +239,11 @@
       }
 
       function normalizeHebrew(str) {
-        return (str || "").replace(/[֑-ׇ]/g, "").replace(/[.,!?;:"'()\/\-]/g, " ").replace(/\s+/g, " ").trim();
+        return (str || "")
+          .replace(/[\u0591-\u05C7]/g, "")
+          .replace(/[.,!?;:"'()\/\-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
       }
 
       function shuffleArray(arr) {
@@ -397,8 +401,7 @@
           });
           lines.push(vals.join(","));
         });
-        const blob = new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
