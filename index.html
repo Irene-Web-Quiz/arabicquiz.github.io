@@ -29,6 +29,7 @@
     .btn { border: none; border-radius: 12px; padding: 12px 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-speak { background: var(--primary-light); color: var(--primary); }
     .btn-speak-both { background: #e6f4f1; color: var(--accent); }
+    .btn-speak-both.active-loop { background: var(--danger); color: #fff; }
     .btn-mic { background: var(--accent); color: #fff; }
     .btn-mic.listening { background: var(--danger); }
     .btn-secondary { background: #eef2f6; color: var(--text); font-weight: 600; font-size: 0.86rem; padding: 10px; }
@@ -75,7 +76,7 @@
 
       <div class="controls-row">
         <button class="btn btn-speak" id="speakBtn" type="button">🔊 הקרא מילה</button>
-        <button class="btn btn-speak-both" id="speakBothBtn" type="button">🔊 הקרא מילה + תרגום</button>
+        <button class="btn btn-speak-both" id="speakBothBtn" type="button">🔊 הקרא מילה+תרגום</button>
       </div>
 
       <div class="controls-row">
@@ -83,7 +84,7 @@
         <button class="btn btn-wrong" id="markWrongBtn" type="button">❌ לא ידעתי / לחזרה</button>
       </div>
 
-      <div class="status-box" id="statusBox">לחץ/י על «הקרא מילה» או «הקרא מילה + תרגום», ואז הקלט/י את התרגום.</div>
+      <div class="status-box" id="statusBox">לחץ/י על «הקרא מילה» או על «הקרא מילה+תרגום» להקראה רציפה.</div>
 
       <div class="answer-box" id="answerBox">
         <div class="answer-title">תרגום בעברית:</div>
@@ -131,6 +132,10 @@
       let deck = [], index = 0, correctCount = 0, attemptCount = 0, recognition = null, isListening = false;
       let mistakes = loadMistakes();
 
+      let isContinuousReading = false;
+      let speechSessionId = 0;
+      let advanceTimer = null;
+
       const lessonBar = document.getElementById("lessonBar");
       const lessonBadge = document.getElementById("lessonBadge");
       const wordDisplay = document.getElementById("wordDisplay");
@@ -143,11 +148,37 @@
       const scoreText = document.getElementById("scoreText");
       const progressFill = document.getElementById("progressFill");
       const micBtn = document.getElementById("micBtn");
+      const speakBothBtn = document.getElementById("speakBothBtn");
       const hideWordToggle = document.getElementById("hideWordToggle");
       const shuffleToggle = document.getElementById("shuffleToggle");
       const autoSpeakBothToggle = document.getElementById("autoSpeakBothToggle");
       const mistakesTitle = document.getElementById("mistakesTitle");
       const mistakesList = document.getElementById("mistakesList");
+
+      function updateSpeakBothButtonUI() {
+        if (isContinuousReading) {
+          speakBothBtn.classList.add("active-loop");
+          speakBothBtn.textContent = "⏹ עצור הקראה";
+        } else {
+          speakBothBtn.classList.remove("active-loop");
+          speakBothBtn.textContent = "🔊 הקרא מילה+תרגום";
+        }
+      }
+
+      function stopSpeech(keepLoopFlag) {
+        speechSessionId += 1;
+        if (advanceTimer) {
+          clearTimeout(advanceTimer);
+          advanceTimer = null;
+        }
+        if (!keepLoopFlag) {
+          isContinuousReading = false;
+          updateSpeakBothButtonUI();
+        }
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
+      }
 
       function loadMistakes() {
         try {
@@ -177,15 +208,9 @@
           existing.updatedAt = new Date().toISOString();
         } else {
           mistakes.unshift({
-            key: key,
-            lesson: item.lesson || "",
-            w: item.w || "",
-            t: item.t || "",
-            e: item.e || "",
-            et: item.et || "",
-            lastSpoken: spokenText || "לא ידעתי",
-            count: 1,
-            updatedAt: new Date().toISOString()
+            key: key, lesson: item.lesson || "", w: item.w || "", t: item.t || "",
+            e: item.e || "", et: item.et || "", lastSpoken: spokenText || "לא ידעתי",
+            count: 1, updatedAt: new Date().toISOString()
           });
         }
         saveMistakes();
@@ -239,11 +264,7 @@
       }
 
       function normalizeHebrew(str) {
-        return (str || "")
-          .replace(/[\u0591-\u05C7]/g, "")
-          .replace(/[.,!?;:"'()\/\-]/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
+        return (str || "").replace(/[\u0591-\u05C7]/g, "").replace(/[.,!?;:"'()\/\-]/g, " ").replace(/\s+/g, " ").trim();
       }
 
       function shuffleArray(arr) {
@@ -266,6 +287,7 @@
           btn.dataset.lesson = k;
           btn.textContent = k === "all" ? "הכול" : (k === "mistakes" ? "שגויות (" + mistakes.length + ")" : k.replace("אוצר מילים - ", ""));
           btn.addEventListener("click", function () {
+            stopSpeech(false);
             if (k === "mistakes") loadMistakesDeck();
             else loadLesson(k);
           });
@@ -314,37 +336,105 @@
         counterText.textContent = "מילה " + (index + 1) + " מתוך " + deck.length;
         updateScoreText();
         progressFill.style.width = (((index + 1) / deck.length) * 100) + "%";
-        setStatus("לחץ/י על «הקרא מילה» או «הקרא מילה + תרגום», ואז הקלט/י את התרגום.", "");
+        if (!isContinuousReading) {
+          setStatus("לחץ/י על «הקרא מילה» או על «הקרא מילה+תרגום» להקראה רציפה.", "");
+        }
       }
 
-      function speakSequence(parts) {
+      function speakQueue(parts, onDone, sessionId) {
         if (!("speechSynthesis" in window)) {
+          stopSpeech(false);
           setStatus("הקראה קולית לא נתמכת בדפדפן זה.", "warn");
           return;
         }
-        window.speechSynthesis.cancel();
         const cleanParts = parts.map(function (p) { return String(p || "").trim(); }).filter(Boolean);
-        if (!cleanParts.length) return;
-        cleanParts.forEach(function (txt, idx) {
+        if (!cleanParts.length) {
+          if (onDone && sessionId === speechSessionId) onDone();
+          return;
+        }
+        let i = 0;
+        function nextUtterance() {
+          if (sessionId !== speechSessionId) return;
+          if (i >= cleanParts.length) {
+            if (onDone) onDone();
+            return;
+          }
+          const txt = cleanParts[i++];
           const utter = new SpeechSynthesisUtterance(txt);
           utter.lang = "he-IL";
-          utter.rate = idx === 0 ? 0.85 : 0.95;
+          utter.rate = i === 1 ? 0.85 : 0.95;
+          let finished = false;
+          const fallbackTimer = setTimeout(function () {
+            if (!finished && sessionId === speechSessionId) {
+              finished = true;
+              nextUtterance();
+            }
+          }, Math.max(1800, txt.length * 140));
+
+          utter.onend = function () {
+            clearTimeout(fallbackTimer);
+            if (!finished && sessionId === speechSessionId) {
+              finished = true;
+              nextUtterance();
+            }
+          };
+          utter.onerror = function () {
+            clearTimeout(fallbackTimer);
+            if (!finished && sessionId === speechSessionId) {
+              finished = true;
+              nextUtterance();
+            }
+          };
           window.speechSynthesis.speak(utter);
-        });
+        }
+        nextUtterance();
       }
 
       function speakWordOnly() {
+        stopSpeech(false);
         const item = deck[index];
         if (!item) return;
-        speakSequence([(item.w || "").split("(")[0].trim()]);
+        const sid = speechSessionId;
+        speakQueue([(item.w || "").split("(")[0].trim()], null, sid);
       }
 
-      function speakWordAndTranslation() {
+      function speakWordAndTranslationOnce(onDone, sessionId) {
         const item = deck[index];
         if (!item) return;
         const wordPart = (item.w || "").split("(")[0].trim();
         const transPart = (item.t || "").trim();
-        speakSequence([wordPart, "התרגום בעברית: " + transPart]);
+        answerBox.classList.add("visible");
+        speakQueue([wordPart, "התרגום בעברית: " + transPart], onDone, sessionId);
+      }
+
+      function runContinuousLoop(sessionId) {
+        if (!isContinuousReading || sessionId !== speechSessionId || !deck.length) return;
+        renderCard();
+        setStatus("מקריא ברצף... לחץ/י שוב על «עצור הקראה» לעצירה.", "ok");
+        speakWordAndTranslationOnce(function () {
+          if (!isContinuousReading || sessionId !== speechSessionId) return;
+          advanceTimer = setTimeout(function () {
+            if (!isContinuousReading || sessionId !== speechSessionId) return;
+            index = (index + 1) % deck.length;
+            runContinuousLoop(sessionId);
+          }, 650);
+        }, sessionId);
+      }
+
+      function toggleContinuousReading() {
+        if (isContinuousReading) {
+          stopSpeech(false);
+          setStatus("ההקראה הרציפה נעצרה.", "");
+          return;
+        }
+        if (!deck.length) return;
+        if (isListening && recognition) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        stopSpeech(true);
+        isContinuousReading = true;
+        updateSpeakBothButtonUI();
+        runContinuousLoop(speechSessionId);
       }
 
       function checkAnswer(spoken) {
@@ -370,7 +460,8 @@
         answerBox.classList.add("visible");
         updateScoreText();
         if (autoSpeakBothToggle.checked) {
-          speakWordAndTranslation();
+          stopSpeech(false);
+          speakWordAndTranslationOnce(null, speechSessionId);
         }
       }
 
@@ -414,26 +505,36 @@
         if (!recognition) recognition = initRecognition();
         if (!recognition) { setStatus("זיהוי דיבור לא נתמך בדפדפן זה.", "err"); return; }
         if (isListening) recognition.stop();
-        else { if (window.speechSynthesis) window.speechSynthesis.cancel(); try { recognition.start(); } catch (_) {} }
+        else { stopSpeech(false); try { recognition.start(); } catch (_) {} }
       });
 
       document.getElementById("speakBtn").addEventListener("click", speakWordOnly);
-      document.getElementById("speakBothBtn").addEventListener("click", speakWordAndTranslation);
+      speakBothBtn.addEventListener("click", toggleContinuousReading);
       document.getElementById("markWrongBtn").addEventListener("click", function () {
         const item = deck[index];
         if (!item) return;
+        stopSpeech(false);
         attemptCount += 1;
         recordMistake(item, "לא ידעתי");
         buildTabs();
         answerBox.classList.add("visible");
         setStatus("המילה נוספה לרשימת המילים לחזרה.", "warn");
-        speakWordAndTranslation();
+        speakWordAndTranslationOnce(null, speechSessionId);
       });
       document.getElementById("revealBtn").addEventListener("click", function () { answerBox.classList.toggle("visible"); });
-      document.getElementById("nextBtn").addEventListener("click", function () { if (!deck.length) return; index = (index + 1) % deck.length; renderCard(); });
-      document.getElementById("practiceMistakesBtn").addEventListener("click", loadMistakesDeck);
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        if (!deck.length) return;
+        stopSpeech(false);
+        index = (index + 1) % deck.length;
+        renderCard();
+      });
+      document.getElementById("practiceMistakesBtn").addEventListener("click", function () {
+        stopSpeech(false);
+        loadMistakesDeck();
+      });
       document.getElementById("exportMistakesBtn").addEventListener("click", exportMistakesCsv);
       document.getElementById("clearMistakesBtn").addEventListener("click", function () {
+        stopSpeech(false);
         mistakes = [];
         saveMistakes();
         renderMistakes();
@@ -442,6 +543,7 @@
       });
       hideWordToggle.addEventListener("change", renderCard);
       shuffleToggle.addEventListener("change", function () {
+        stopSpeech(false);
         if (practicingMistakes) loadMistakesDeck();
         else loadLesson(currentLesson);
       });
