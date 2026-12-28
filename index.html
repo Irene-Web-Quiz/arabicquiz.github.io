@@ -485,10 +485,14 @@
         const item = deck[index];
         const sid = speechSessionId;
         setStatus("מקריא מילה...", "");
-        speakQueue([(item.w || "").split("(")[0].trim()], function () {
+        // השהיה קצרה מאוד מאפשרת ל-Chrome לאפס את speechSynthesis אחרי abort/cancel
+        setTimeout(function () {
           if (sid !== speechSessionId) return;
-          startListeningAfterWord(sid);
-        }, sid);
+          speakQueue([(item.w || "").split("(")[0].trim()], function () {
+            if (sid !== speechSessionId) return;
+            startListeningAfterWord(sid);
+          }, sid);
+        }, 120);
       }
 
       function speakWordAndTranslationOnce(onDone, sessionId) {
@@ -544,12 +548,19 @@
           setStatus('מעולה! זוהה: "' + spoken + '" — תואם לתרגום. עוברים למילה הבאה...', "ok");
           updateScoreText();
 
+          // עצירה יזומה ונקייה של המיקרופון מיד עם זיהוי תשובה נכונה
+          if (recognition && isListening) {
+            try { recognition.stop(); } catch (_) {}
+          }
+          clearListenTimer();
+
           const sid = speechSessionId;
           if (nextWordTimer) clearTimeout(nextWordTimer);
           nextWordTimer = setTimeout(function () {
             if (sid !== speechSessionId || !deck.length) return;
             index = (index + 1) % deck.length;
             renderCard();
+            // הפעלה מחדש של הקראת המילה הבאה + האזנה
             speakWordAndListen();
           }, 1200);
           return;
