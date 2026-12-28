@@ -12,49 +12,50 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Heebo", Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; flex-direction: column; }
-    header { background: var(--primary); color: #fff; padding: 14px 16px; text-align: center; }
-    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
-    header p { margin: 4px 0 0; font-size: 0.82rem; opacity: 0.9; }
-    main { width: 100%; max-width: 580px; margin: 0 auto; padding: 12px 14px 32px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+    header { background: var(--primary); color: #fff; padding: 12px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.12rem; font-weight: 700; }
+    header p { margin: 3px 0 0; font-size: 0.8rem; opacity: 0.9; }
+    main { width: 100%; max-width: 580px; margin: 0 auto; padding: 10px 14px 28px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .lesson-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
-    .tab-btn { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 10px; padding: 8px 11px; font-size: 0.82rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .tab-btn { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 10px; padding: 7px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .top-bar { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--muted); padding: 0 4px; flex-wrap: wrap; gap: 6px; }
+    .top-bar { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); padding: 0 4px; flex-wrap: wrap; gap: 6px; }
     .progress-track { width: 100%; height: 6px; background: #dbe4ee; border-radius: 99px; overflow: hidden; }
     .progress-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s ease; }
-    .card { background: var(--card); border-radius: 18px; padding: 20px 16px; box-shadow: var(--shadow); border: 1px solid var(--border); text-align: center; display: flex; flex-direction: column; gap: 12px; }
-    .lesson-badge { font-size: 0.78rem; color: var(--accent); font-weight: 700; }
-    .word-text { font-size: 1.75rem; font-weight: 800; color: var(--primary); line-height: 1.3; min-height: 2.4rem; white-space: pre-line; }
-    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn { border: none; border-radius: 12px; padding: 12px 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .card { background: var(--card); border-radius: 18px; padding: 16px 14px; box-shadow: var(--shadow); border: 1px solid var(--border); text-align: center; display: flex; flex-direction: column; gap: 10px; }
+    .lesson-badge { font-size: 0.76rem; color: var(--accent); font-weight: 700; }
+    .word-text { font-size: 1.7rem; font-weight: 800; color: var(--primary); line-height: 1.25; min-height: 2.2rem; white-space: pre-line; }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn { border: none; border-radius: 12px; padding: 11px 10px; font-size: 0.9rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-speak { background: var(--primary-light); color: var(--primary); }
+    .btn-speak.listening { background: var(--danger); color: #fff; }
     .btn-speak-both { background: #e6f4f1; color: var(--accent); }
     .btn-speak-both.active-loop { background: var(--danger); color: #fff; }
-    .btn-mic { background: var(--accent); color: #fff; }
-    .btn-mic.listening { background: var(--danger); }
-    .btn-secondary { background: #eef2f6; color: var(--text); font-weight: 600; font-size: 0.86rem; padding: 10px; }
-    .btn-wrong { background: #fef2f2; color: var(--danger); border: 1px solid #fecaca; font-weight: 700; font-size: 0.86rem; padding: 10px; }
-    .btn-next { background: var(--primary); color: #fff; }
-    .status-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 0.88rem; text-align: right; min-height: 44px; }
+    .btn-secondary { background: #eef2f6; color: var(--text); font-weight: 600; font-size: 0.85rem; padding: 9px 10px; }
+    .btn-next { background: var(--primary); color: #fff; font-size: 0.88rem; padding: 10px; }
+    .btn-prev { background: #e2e8f0; color: var(--text); font-size: 0.88rem; padding: 10px; }
+    .status-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 0.84rem; text-align: right; min-height: 36px; line-height: 1.3; }
+    .status-box:empty { display: none; }
     .status-box.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
     .status-box.warn { background: var(--warn-bg); border-color: var(--warn-border); color: #92400e; }
     .status-box.err { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
-    .answer-box { background: #f8fafc; border-radius: 12px; padding: 12px; text-align: right; border: 1px dashed #cbd5e1; display: none; }
+    .answer-box { background: #f8fafc; border-radius: 10px; padding: 8px 10px; text-align: right; border: 1px dashed #cbd5e1; display: none; line-height: 1.25; }
     .answer-box.visible { display: block; }
-    .answer-title { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
-    .answer-main { font-size: 1.12rem; font-weight: 700; color: var(--text); margin-bottom: 8px; white-space: pre-line; }
-    .example-block { font-size: 0.9rem; line-height: 1.45; color: #334155; border-top: 1px solid #e2e8f0; padding-top: 8px; margin-top: 6px; white-space: pre-line; }
-    .options-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+    .answer-title { font-size: 0.72rem; color: var(--muted); margin: 0 0 1px 0; }
+    .answer-main { font-size: 1rem; font-weight: 700; color: var(--text); margin: 0 0 4px 0; white-space: pre-line; }
+    .example-block { font-size: 0.82rem; line-height: 1.25; color: #334155; border-top: 1px solid #e2e8f0; padding-top: 4px; margin-top: 4px; white-space: pre-line; }
+    .example-block .answer-title { margin-top: 3px; }
+    .options-row { display: flex; justify-content: center; align-items: center; font-size: 0.82rem; color: var(--muted); gap: 18px; flex-wrap: wrap; padding-top: 2px; }
     .toggle-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-    .mistakes-panel { background: var(--card); border-radius: 16px; padding: 14px 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
-    .mistakes-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .mistakes-header h2 { margin: 0; font-size: 1rem; color: var(--danger); }
+    .mistakes-panel { background: var(--card); border-radius: 16px; padding: 12px 14px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .mistakes-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .mistakes-header h2 { margin: 0; font-size: 0.96rem; color: var(--danger); }
     .mistakes-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-    .mini-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 8px; padding: 6px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-    .mistake-item { border-top: 1px solid var(--border); padding: 8px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.86rem; }
-    .mistake-meta { color: var(--muted); font-size: 0.75rem; }
-    .mistake-spoken { color: var(--danger); font-size: 0.78rem; margin-top: 2px; }
-    .empty-msg { color: var(--muted); font-size: 0.85rem; }
+    .mini-btn { border: 1px solid var(--border); background: #f8fafc; color: var(--text); border-radius: 8px; padding: 5px 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
+    .mistake-item { border-top: 1px solid var(--border); padding: 7px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; font-size: 0.84rem; line-height: 1.3; }
+    .mistake-meta { color: var(--muted); font-size: 0.74rem; }
+    .mistake-spoken { color: var(--danger); font-size: 0.76rem; margin-top: 2px; }
+    .empty-msg { color: var(--muted); font-size: 0.82rem; }
   </style>
 </head>
 <body>
@@ -79,12 +80,7 @@
         <button class="btn btn-speak-both" id="speakBothBtn" type="button">🔊 הקרא מילה+תרגום</button>
       </div>
 
-      <div class="controls-row">
-        <button class="btn btn-mic" id="micBtn" type="button">🎤 הקלט תרגום</button>
-        <button class="btn btn-wrong" id="markWrongBtn" type="button">❌ לא ידעתי / לחזרה</button>
-      </div>
-
-      <div class="status-box" id="statusBox">לחץ/י על «הקרא מילה» או על «הקרא מילה+תרגום» להקראה רציפה.</div>
+      <div class="status-box" id="statusBox"></div>
 
       <div class="answer-box" id="answerBox">
         <div class="answer-title">תרגום בעברית:</div>
@@ -92,20 +88,21 @@
         <div class="example-block">
           <div class="answer-title">משפט דוגמה / תשובה:</div>
           <div id="ansEx"></div>
-          <div class="answer-title" style="margin-top:6px;">תרגום מלא / הערות:</div>
+          <div class="answer-title">תרגום מלא / הערות:</div>
           <div id="ansExTr"></div>
         </div>
       </div>
 
+      <button class="btn btn-secondary" id="revealBtn" type="button">👁 הצג / הסתר תשובה</button>
+
       <div class="controls-row">
-        <button class="btn btn-secondary" id="revealBtn" type="button">👁 הצג / הסתר תשובה</button>
+        <button class="btn btn-prev" id="prevBtn" type="button">➡ המילה הקודמת</button>
         <button class="btn btn-next" id="nextBtn" type="button">⬅ המילה הבאה</button>
       </div>
 
       <div class="options-row">
         <label class="toggle-label"><input type="checkbox" id="hideWordToggle" /> הסתר תעתיק</label>
         <label class="toggle-label"><input type="checkbox" id="shuffleToggle" checked /> ערבוב אקראי</label>
-        <label class="toggle-label"><input type="checkbox" id="autoSpeakBothToggle" /> הקרא תרגום אוטומטית בבדיקה</label>
       </div>
     </div>
 
@@ -129,7 +126,9 @@
 
       let currentLesson = (DATA.order && DATA.order[0]) || "all";
       let practicingMistakes = false;
-      let deck = [], index = 0, correctCount = 0, attemptCount = 0, recognition = null, isListening = false;
+      let deck = [], index = 0, correctCount = 0, attemptCount = 0;
+      let recognition = null, isListening = false, gotResultThisTurn = false;
+      let listenTimeout = null;
       let mistakes = loadMistakes();
 
       let isContinuousReading = false;
@@ -147,11 +146,10 @@
       const counterText = document.getElementById("counterText");
       const scoreText = document.getElementById("scoreText");
       const progressFill = document.getElementById("progressFill");
-      const micBtn = document.getElementById("micBtn");
+      const speakBtn = document.getElementById("speakBtn");
       const speakBothBtn = document.getElementById("speakBothBtn");
       const hideWordToggle = document.getElementById("hideWordToggle");
       const shuffleToggle = document.getElementById("shuffleToggle");
-      const autoSpeakBothToggle = document.getElementById("autoSpeakBothToggle");
       const mistakesTitle = document.getElementById("mistakesTitle");
       const mistakesList = document.getElementById("mistakesList");
 
@@ -165,12 +163,20 @@
         }
       }
 
-      function stopSpeech(keepLoopFlag) {
+      function clearListenTimer() {
+        if (listenTimeout) {
+          clearTimeout(listenTimeout);
+          listenTimeout = null;
+        }
+      }
+
+      function stopAllAudioAndMic(keepLoopFlag) {
         speechSessionId += 1;
         if (advanceTimer) {
           clearTimeout(advanceTimer);
           advanceTimer = null;
         }
+        clearListenTimer();
         if (!keepLoopFlag) {
           isContinuousReading = false;
           updateSpeakBothButtonUI();
@@ -178,6 +184,12 @@
         if ("speechSynthesis" in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
+        if (isListening && recognition) {
+          try { recognition.abort(); } catch (_) {}
+        }
+        isListening = false;
+        speakBtn.classList.remove("listening");
+        speakBtn.textContent = "🔊 הקרא מילה";
       }
 
       function loadMistakes() {
@@ -209,7 +221,7 @@
         } else {
           mistakes.unshift({
             key: key, lesson: item.lesson || "", w: item.w || "", t: item.t || "",
-            e: item.e || "", et: item.et || "", lastSpoken: spokenText || "לא ידעתי",
+            e: item.e || "", et: item.et || "", lastSpoken: spokenText || "לא התקבלה תשובה",
             count: 1, updatedAt: new Date().toISOString()
           });
         }
@@ -238,7 +250,7 @@
           info.innerHTML =
             "<div><strong>" + escapeHtml(m.w) + "</strong> — " + escapeHtml(m.t) + "</div>" +
             '<div class="mistake-meta">' + escapeHtml(m.lesson) + " | טעויות: " + m.count + "</div>" +
-            '<div class="mistake-spoken">תשובה אחרונה: ' + escapeHtml(m.lastSpoken || "לא ידעתי") + "</div>";
+            '<div class="mistake-spoken">תשובה אחרונה: ' + escapeHtml(m.lastSpoken || "לא התקבלה תשובה") + "</div>";
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "mini-btn";
@@ -287,7 +299,7 @@
           btn.dataset.lesson = k;
           btn.textContent = k === "all" ? "הכול" : (k === "mistakes" ? "שגויות (" + mistakes.length + ")" : k.replace("אוצר מילים - ", ""));
           btn.addEventListener("click", function () {
-            stopSpeech(false);
+            stopAllAudioAndMic(false);
             if (k === "mistakes") loadMistakesDeck();
             else loadLesson(k);
           });
@@ -337,13 +349,13 @@
         updateScoreText();
         progressFill.style.width = (((index + 1) / deck.length) * 100) + "%";
         if (!isContinuousReading) {
-          setStatus("לחץ/י על «הקרא מילה» או על «הקרא מילה+תרגום» להקראה רציפה.", "");
+          setStatus("", "");
         }
       }
 
       function speakQueue(parts, onDone, sessionId) {
         if (!("speechSynthesis" in window)) {
-          stopSpeech(false);
+          stopAllAudioAndMic(false);
           setStatus("הקראה קולית לא נתמכת בדפדפן זה.", "warn");
           return;
         }
@@ -362,14 +374,14 @@
           const txt = cleanParts[i++];
           const utter = new SpeechSynthesisUtterance(txt);
           utter.lang = "he-IL";
-          utter.rate = i === 1 ? 0.85 : 0.95;
+          utter.rate = 0.85;
           let finished = false;
           const fallbackTimer = setTimeout(function () {
             if (!finished && sessionId === speechSessionId) {
               finished = true;
               nextUtterance();
             }
-          }, Math.max(1800, txt.length * 140));
+          }, Math.max(2000, txt.length * 160));
 
           utter.onend = function () {
             clearTimeout(fallbackTimer);
@@ -390,12 +402,110 @@
         nextUtterance();
       }
 
-      function speakWordOnly() {
-        stopSpeech(false);
+      function advanceToNextCardAndSpeak(sessionId) {
+        if (!deck.length || sessionId !== speechSessionId) return;
+        advanceTimer = setTimeout(function () {
+          if (sessionId !== speechSessionId) return;
+          index = (index + 1) % deck.length;
+          renderCard();
+          speakWordAndListen(sessionId);
+        }, 900);
+      }
+
+      function initRecognition(sessionId) {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return null;
+        const rec = new SR();
+        rec.lang = "he-IL";
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        rec.onstart = function () {
+          if (sessionId !== speechSessionId) return;
+          isListening = true;
+          gotResultThisTurn = false;
+          speakBtn.classList.add("listening");
+          speakBtn.textContent = "🎤 מאזין... (4 שניות)";
+          setStatus("דבר/י עכשיו את התרגום בעברית...", "");
+        };
+        rec.onresult = function (e) {
+          if (sessionId !== speechSessionId) return;
+          clearListenTimer();
+          gotResultThisTurn = true;
+          const spoken = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : "";
+          const matched = checkAnswer(spoken);
+          if (!matched) {
+            advanceToNextCardAndSpeak(sessionId);
+          }
+        };
+        rec.onerror = function (e) {
+          if (sessionId !== speechSessionId) return;
+          clearListenTimer();
+          if (e.error === "not-allowed") {
+            setStatus("אין הרשאת מיקרופון. פתח/י דרך HTTPS ב-Chrome.", "err");
+          } else if (e.error !== "aborted") {
+            if (!gotResultThisTurn) {
+              handleNoAnswerAndAdvance(sessionId);
+            }
+          }
+        };
+        rec.onend = function () {
+          clearListenTimer();
+          isListening = false;
+          speakBtn.classList.remove("listening");
+          speakBtn.textContent = "🔊 הקרא מילה";
+        };
+        return rec;
+      }
+
+      function handleNoAnswerAndAdvance(sessionId) {
+        if (sessionId !== speechSessionId) return;
         const item = deck[index];
         if (!item) return;
-        const sid = speechSessionId;
-        speakQueue([(item.w || "").split("(")[0].trim()], null, sid);
+        attemptCount += 1;
+        recordMistake(item, "לא התקבלה תשובה");
+        buildTabs();
+        answerBox.classList.add("visible");
+        updateScoreText();
+        setStatus("לא התקבלה תשובה תוך 4 שניות — נרשם לחזרה ועובר למילה הבאה.", "warn");
+        advanceToNextCardAndSpeak(sessionId);
+      }
+
+      function startListeningAfterWord(sessionId) {
+        if (sessionId !== speechSessionId) return;
+        if (!recognition) recognition = initRecognition(sessionId);
+        else recognition = initRecognition(sessionId);
+        if (!recognition) {
+          setStatus("זיהוי דיבור לא נתמך בדפדפן זה.", "err");
+          return;
+        }
+        gotResultThisTurn = false;
+        try {
+          recognition.start();
+          listenTimeout = setTimeout(function () {
+            if (sessionId !== speechSessionId) return;
+            if (isListening && !gotResultThisTurn) {
+              try { recognition.abort(); } catch (_) {}
+              isListening = false;
+              speakBtn.classList.remove("listening");
+              speakBtn.textContent = "🔊 הקרא מילה";
+              handleNoAnswerAndAdvance(sessionId);
+            }
+          }, 4000);
+        } catch (_) {}
+      }
+
+      function speakWordAndListen(existingSessionId) {
+        if (!deck.length) return;
+        const sid = (typeof existingSessionId === "number") ? existingSessionId : (function () {
+          stopAllAudioAndMic(false);
+          return speechSessionId;
+        })();
+        const item = deck[index];
+        setStatus("מקריא מילה...", "");
+        speakQueue([(item.w || "").split("(")[0].trim()], function () {
+          if (sid !== speechSessionId) return;
+          startListeningAfterWord(sid);
+        }, sid);
       }
 
       function speakWordAndTranslationOnce(onDone, sessionId) {
@@ -410,28 +520,25 @@
       function runContinuousLoop(sessionId) {
         if (!isContinuousReading || sessionId !== speechSessionId || !deck.length) return;
         renderCard();
-        setStatus("מקריא ברצף... לחץ/י שוב על «עצור הקראה» לעצירה.", "ok");
+        setStatus("מקריא ברצף (השהיה 3 שניות בין מילים)...", "ok");
         speakWordAndTranslationOnce(function () {
           if (!isContinuousReading || sessionId !== speechSessionId) return;
           advanceTimer = setTimeout(function () {
             if (!isContinuousReading || sessionId !== speechSessionId) return;
             index = (index + 1) % deck.length;
             runContinuousLoop(sessionId);
-          }, 650);
+          }, 3000);
         }, sessionId);
       }
 
       function toggleContinuousReading() {
         if (isContinuousReading) {
-          stopSpeech(false);
+          stopAllAudioAndMic(false);
           setStatus("ההקראה הרציפה נעצרה.", "");
           return;
         }
         if (!deck.length) return;
-        if (isListening && recognition) {
-          try { recognition.stop(); } catch (_) {}
-        }
-        stopSpeech(true);
+        stopAllAudioAndMic(true);
         isContinuousReading = true;
         updateSpeakBothButtonUI();
         runContinuousLoop(speechSessionId);
@@ -452,31 +559,17 @@
         if (isMatch) {
           correctCount += 1;
           setStatus('מעולה! זוהה: "' + spoken + '" — תואם לתרגום.', "ok");
+          answerBox.classList.add("visible");
+          updateScoreText();
+          return true;
         } else {
-          setStatus('זוהה: "' + spoken + '" — נוספה לרשימת החזרה.', "warn");
+          setStatus('זוהה: "' + spoken + '" — תשובה שגויה, נוספה לרשימת החזרה ועובר למילה הבאה.', "warn");
           recordMistake(item, spoken);
           buildTabs();
+          answerBox.classList.add("visible");
+          updateScoreText();
+          return false;
         }
-        answerBox.classList.add("visible");
-        updateScoreText();
-        if (autoSpeakBothToggle.checked) {
-          stopSpeech(false);
-          speakWordAndTranslationOnce(null, speechSessionId);
-        }
-      }
-
-      function initRecognition() {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) return null;
-        const rec = new SR();
-        rec.lang = "he-IL";
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        rec.onstart = function () { isListening = true; micBtn.classList.add("listening"); micBtn.textContent = "⏹ מאזין..."; setStatus("דבר/י עכשיו בעברית...", ""); };
-        rec.onresult = function (e) { checkAnswer(e.results[0][0].transcript); };
-        rec.onerror = function (e) { setStatus(e.error === "not-allowed" ? "אין הרשאת מיקרופון. פתח/י דרך HTTPS ב-Chrome." : ("שגיאת זיהוי: " + e.error), "err"); };
-        rec.onend = function () { isListening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎤 הקלט תרגום"; };
-        return rec;
       }
 
       function exportMistakesCsv() {
@@ -501,40 +594,28 @@
         URL.revokeObjectURL(url);
       }
 
-      micBtn.addEventListener("click", function () {
-        if (!recognition) recognition = initRecognition();
-        if (!recognition) { setStatus("זיהוי דיבור לא נתמך בדפדפן זה.", "err"); return; }
-        if (isListening) recognition.stop();
-        else { stopSpeech(false); try { recognition.start(); } catch (_) {} }
-      });
-
-      document.getElementById("speakBtn").addEventListener("click", speakWordOnly);
+      speakBtn.addEventListener("click", function () { speakWordAndListen(); });
       speakBothBtn.addEventListener("click", toggleContinuousReading);
-      document.getElementById("markWrongBtn").addEventListener("click", function () {
-        const item = deck[index];
-        if (!item) return;
-        stopSpeech(false);
-        attemptCount += 1;
-        recordMistake(item, "לא ידעתי");
-        buildTabs();
-        answerBox.classList.add("visible");
-        setStatus("המילה נוספה לרשימת המילים לחזרה.", "warn");
-        speakWordAndTranslationOnce(null, speechSessionId);
-      });
       document.getElementById("revealBtn").addEventListener("click", function () { answerBox.classList.toggle("visible"); });
+      document.getElementById("prevBtn").addEventListener("click", function () {
+        if (!deck.length) return;
+        stopAllAudioAndMic(false);
+        index = (index - 1 + deck.length) % deck.length;
+        renderCard();
+      });
       document.getElementById("nextBtn").addEventListener("click", function () {
         if (!deck.length) return;
-        stopSpeech(false);
+        stopAllAudioAndMic(false);
         index = (index + 1) % deck.length;
         renderCard();
       });
       document.getElementById("practiceMistakesBtn").addEventListener("click", function () {
-        stopSpeech(false);
+        stopAllAudioAndMic(false);
         loadMistakesDeck();
       });
       document.getElementById("exportMistakesBtn").addEventListener("click", exportMistakesCsv);
       document.getElementById("clearMistakesBtn").addEventListener("click", function () {
-        stopSpeech(false);
+        stopAllAudioAndMic(false);
         mistakes = [];
         saveMistakes();
         renderMistakes();
@@ -543,7 +624,7 @@
       });
       hideWordToggle.addEventListener("change", renderCard);
       shuffleToggle.addEventListener("change", function () {
-        stopSpeech(false);
+        stopAllAudioAndMic(false);
         if (practicingMistakes) loadMistakesDeck();
         else loadLesson(currentLesson);
       });
