@@ -129,7 +129,11 @@
       let deck = [], index = 0, correctCount = 0, attemptCount = 0;
       let recognition = null, isListening = false, gotResultThisTurn = false;
       let listenTimeout = null;
+      let nextWordTimer = null;
       let mistakes = loadMistakes();
+
+      // דגל מצב ידני לכפתור הצג/הסתר תשובה
+      let isAnswerVisible = false;
 
       let isContinuousReading = false;
       let speechSessionId = 0;
@@ -175,6 +179,10 @@
         if (advanceTimer) {
           clearTimeout(advanceTimer);
           advanceTimer = null;
+        }
+        if (nextWordTimer) {
+          clearTimeout(nextWordTimer);
+          nextWordTimer = null;
         }
         clearListenTimer();
         if (!keepLoopFlag) {
@@ -344,7 +352,8 @@
         ansTrans.textContent = item.t || "—";
         ansEx.textContent = item.e || "—";
         ansExTr.textContent = item.et || "—";
-        answerBox.classList.remove("visible");
+        // סנכרון תצוגת התשובה אך ורק לפי הדגל הידני
+        answerBox.classList.toggle("visible", isAnswerVisible);
         counterText.textContent = "מילה " + (index + 1) + " מתוך " + deck.length;
         updateScoreText();
         progressFill.style.width = (((index + 1) / deck.length) * 100) + "%";
@@ -402,17 +411,7 @@
         nextUtterance();
       }
 
-      function advanceToNextCardAndSpeak(sessionId) {
-        if (!deck.length || sessionId !== speechSessionId) return;
-        advanceTimer = setTimeout(function () {
-          if (sessionId !== speechSessionId) return;
-          index = (index + 1) % deck.length;
-          renderCard();
-          speakWordAndListen(sessionId);
-        }, 900);
-      }
-
-      function initRecognition(sessionId) {
+      function initRecognition() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) return null;
         const rec = new SR();
@@ -420,7 +419,6 @@
         rec.interimResults = false;
         rec.maxAlternatives = 1;
         rec.onstart = function () {
-          if (sessionId !== speechSessionId) return;
           isListening = true;
           gotResultThisTurn = false;
           speakBtn.classList.add("listening");
@@ -428,23 +426,18 @@
           setStatus("דבר/י עכשיו את התרגום בעברית...", "");
         };
         rec.onresult = function (e) {
-          if (sessionId !== speechSessionId) return;
           clearListenTimer();
           gotResultThisTurn = true;
           const spoken = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : "";
-          const matched = checkAnswer(spoken);
-          if (!matched) {
-            advanceToNextCardAndSpeak(sessionId);
-          }
+          checkAnswer(spoken);
         };
         rec.onerror = function (e) {
-          if (sessionId !== speechSessionId) return;
           clearListenTimer();
           if (e.error === "not-allowed") {
             setStatus("אין הרשאת מיקרופון. פתח/י דרך HTTPS ב-Chrome.", "err");
           } else if (e.error !== "aborted") {
             if (!gotResultThisTurn) {
-              handleNoAnswerAndAdvance(sessionId);
+              handleNoAnswer();
             }
           }
         };
@@ -457,23 +450,19 @@
         return rec;
       }
 
-      function handleNoAnswerAndAdvance(sessionId) {
-        if (sessionId !== speechSessionId) return;
+      function handleNoAnswer() {
         const item = deck[index];
         if (!item) return;
         attemptCount += 1;
         recordMistake(item, "לא התקבלה תשובה");
         buildTabs();
-        answerBox.classList.add("visible");
         updateScoreText();
-        setStatus("לא התקבלה תשובה תוך 4 שניות — נרשם לחזרה ועובר למילה הבאה.", "warn");
-        advanceToNextCardAndSpeak(sessionId);
+        setStatus("לא התקבלה תשובה תוך 4 שניות — המילה נוספה לרשימת החזרה.", "warn");
       }
 
       function startListeningAfterWord(sessionId) {
         if (sessionId !== speechSessionId) return;
-        if (!recognition) recognition = initRecognition(sessionId);
-        else recognition = initRecognition(sessionId);
+        if (!recognition) recognition = initRecognition();
         if (!recognition) {
           setStatus("זיהוי דיבור לא נתמך בדפדפן זה.", "err");
           return;
@@ -482,25 +471,19 @@
         try {
           recognition.start();
           listenTimeout = setTimeout(function () {
-            if (sessionId !== speechSessionId) return;
             if (isListening && !gotResultThisTurn) {
-              try { recognition.abort(); } catch (_) {}
-              isListening = false;
-              speakBtn.classList.remove("listening");
-              speakBtn.textContent = "🔊 הקרא מילה";
-              handleNoAnswerAndAdvance(sessionId);
+              try { recognition.stop(); } catch (_) {}
+              handleNoAnswer();
             }
           }, 4000);
         } catch (_) {}
       }
 
-      function speakWordAndListen(existingSessionId) {
+      function speakWordAndListen() {
         if (!deck.length) return;
-        const sid = (typeof existingSessionId === "number") ? existingSessionId : (function () {
-          stopAllAudioAndMic(false);
-          return speechSessionId;
-        })();
+        stopAllAudioAndMic(false);
         const item = deck[index];
+        const sid = speechSessionId;
         setStatus("מקריא מילה...", "");
         speakQueue([(item.w || "").split("(")[0].trim()], function () {
           if (sid !== speechSessionId) return;
@@ -513,7 +496,7 @@
         if (!item) return;
         const wordPart = (item.w || "").split("(")[0].trim();
         const transPart = (item.t || "").trim();
-        answerBox.classList.add("visible");
+        // ללא פתיחה כפויה של answerBox — נשלט רק ע"י כפתור הצג/הסתר
         speakQueue([wordPart, "התרגום בעברית: " + transPart], onDone, sessionId);
       }
 
@@ -558,17 +541,23 @@
         attemptCount += 1;
         if (isMatch) {
           correctCount += 1;
-          setStatus('מעולה! זוהה: "' + spoken + '" — תואם לתרגום.', "ok");
-          answerBox.classList.add("visible");
+          setStatus('מעולה! זוהה: "' + spoken + '" — תואם לתרגום. עוברים למילה הבאה...', "ok");
           updateScoreText();
-          return true;
+
+          const sid = speechSessionId;
+          if (nextWordTimer) clearTimeout(nextWordTimer);
+          nextWordTimer = setTimeout(function () {
+            if (sid !== speechSessionId || !deck.length) return;
+            index = (index + 1) % deck.length;
+            renderCard();
+            speakWordAndListen();
+          }, 1200);
+          return;
         } else {
-          setStatus('זוהה: "' + spoken + '" — תשובה שגויה, נוספה לרשימת החזרה ועובר למילה הבאה.', "warn");
+          setStatus('זוהה: "' + spoken + '" — תשובה שגויה, נוספה לרשימת החזרה.', "warn");
           recordMistake(item, spoken);
           buildTabs();
-          answerBox.classList.add("visible");
           updateScoreText();
-          return false;
         }
       }
 
@@ -594,9 +583,12 @@
         URL.revokeObjectURL(url);
       }
 
-      speakBtn.addEventListener("click", function () { speakWordAndListen(); });
+      speakBtn.addEventListener("click", speakWordAndListen);
       speakBothBtn.addEventListener("click", toggleContinuousReading);
-      document.getElementById("revealBtn").addEventListener("click", function () { answerBox.classList.toggle("visible"); });
+      document.getElementById("revealBtn").addEventListener("click", function () {
+        isAnswerVisible = !isAnswerVisible;
+        answerBox.classList.toggle("visible", isAnswerVisible);
+      });
       document.getElementById("prevBtn").addEventListener("click", function () {
         if (!deck.length) return;
         stopAllAudioAndMic(false);
