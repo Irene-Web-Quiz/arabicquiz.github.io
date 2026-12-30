@@ -28,7 +28,7 @@
     .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn { border: none; border-radius: 12px; padding: 11px 10px; font-size: 0.9rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
     .btn-speak { background: var(--primary-light); color: var(--primary); }
-    .btn-speak.listening { background: var(--danger); color: #fff; }
+    .btn-speak.listening, .btn-speak.active-quiz { background: var(--danger); color: #fff; }
     .btn-speak-both { background: #e6f4f1; color: var(--accent); }
     .btn-speak-both.active-loop { background: var(--danger); color: #fff; }
     .btn-secondary { background: #eef2f6; color: var(--text); font-weight: 600; font-size: 0.85rem; padding: 9px 10px; }
@@ -132,9 +132,8 @@
       let nextWordTimer = null;
       let mistakes = loadMistakes();
 
-      // דגל מצב ידני לכפתור הצג/הסתר תשובה
       let isAnswerVisible = false;
-
+      let isWordQuizActive = false;
       let isContinuousReading = false;
       let speechSessionId = 0;
       let advanceTimer = null;
@@ -156,6 +155,19 @@
       const shuffleToggle = document.getElementById("shuffleToggle");
       const mistakesTitle = document.getElementById("mistakesTitle");
       const mistakesList = document.getElementById("mistakesList");
+
+      function updateSpeakBtnUI() {
+        if (isWordQuizActive) {
+          speakBtn.classList.add("active-quiz");
+          if (!isListening) {
+            speakBtn.textContent = "⏹ עצור תרגול";
+          }
+        } else {
+          speakBtn.classList.remove("active-quiz");
+          speakBtn.classList.remove("listening");
+          speakBtn.textContent = "🔊 הקרא מילה";
+        }
+      }
 
       function updateSpeakBothButtonUI() {
         if (isContinuousReading) {
@@ -185,6 +197,7 @@
           nextWordTimer = null;
         }
         clearListenTimer();
+        isWordQuizActive = false;
         if (!keepLoopFlag) {
           isContinuousReading = false;
           updateSpeakBothButtonUI();
@@ -192,12 +205,11 @@
         if ("speechSynthesis" in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
-        if (isListening && recognition) {
+        if (recognition) {
           try { recognition.abort(); } catch (_) {}
         }
         isListening = false;
-        speakBtn.classList.remove("listening");
-        speakBtn.textContent = "🔊 הקרא מילה";
+        updateSpeakBtnUI();
       }
 
       function loadMistakes() {
@@ -352,12 +364,11 @@
         ansTrans.textContent = item.t || "—";
         ansEx.textContent = item.e || "—";
         ansExTr.textContent = item.et || "—";
-        // סנכרון תצוגת התשובה אך ורק לפי הדגל הידני
         answerBox.classList.toggle("visible", isAnswerVisible);
         counterText.textContent = "מילה " + (index + 1) + " מתוך " + deck.length;
         updateScoreText();
         progressFill.style.width = (((index + 1) / deck.length) * 100) + "%";
-        if (!isContinuousReading) {
+        if (!isContinuousReading && !isWordQuizActive) {
           setStatus("", "");
         }
       }
@@ -411,7 +422,7 @@
         nextUtterance();
       }
 
-      function initRecognition() {
+      function initRecognition(sessionId) {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) return null;
         const rec = new SR();
@@ -419,38 +430,42 @@
         rec.interimResults = false;
         rec.maxAlternatives = 1;
         rec.onstart = function () {
+          if (sessionId !== speechSessionId || !isWordQuizActive) return;
           isListening = true;
           gotResultThisTurn = false;
           speakBtn.classList.add("listening");
-          speakBtn.textContent = "🎤 מאזין... (4 שניות)";
-          setStatus("דבר/י עכשיו את התרגום בעברית...", "");
+          speakBtn.textContent = "⏹ מאזין... (4 שניות)";
+          setStatus("דבר/י עכשיו את התרגום בעברית... (לחיצה לעצירה)", "");
         };
         rec.onresult = function (e) {
+          if (sessionId !== speechSessionId || !isWordQuizActive) return;
           clearListenTimer();
           gotResultThisTurn = true;
           const spoken = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : "";
-          checkAnswer(spoken);
+          checkAnswer(spoken, sessionId);
         };
         rec.onerror = function (e) {
+          if (sessionId !== speechSessionId) return;
           clearListenTimer();
           if (e.error === "not-allowed") {
+            stopAllAudioAndMic(false);
             setStatus("אין הרשאת מיקרופון. פתח/י דרך HTTPS ב-Chrome.", "err");
-          } else if (e.error !== "aborted") {
+          } else if (e.error !== "aborted" && isWordQuizActive) {
             if (!gotResultThisTurn) {
-              handleNoAnswer();
+              handleNoAnswer(sessionId);
             }
           }
         };
         rec.onend = function () {
           clearListenTimer();
           isListening = false;
-          speakBtn.classList.remove("listening");
-          speakBtn.textContent = "🔊 הקרא מילה";
+          updateSpeakBtnUI();
         };
         return rec;
       }
 
-      function handleNoAnswer() {
+      function handleNoAnswer(sessionId) {
+        if (sessionId !== speechSessionId || !isWordQuizActive) return;
         const item = deck[index];
         if (!item) return;
         attemptCount += 1;
@@ -458,12 +473,20 @@
         buildTabs();
         updateScoreText();
         setStatus("לא התקבלה תשובה תוך 4 שניות — המילה נוספה לרשימת החזרה.", "warn");
+        if (nextWordTimer) clearTimeout(nextWordTimer);
+        nextWordTimer = setTimeout(function () {
+          if (sessionId !== speechSessionId || !isWordQuizActive || !deck.length) return;
+          index = (index + 1) % deck.length;
+          renderCard();
+          runWordQuizTurn(sessionId);
+        }, 1200);
       }
 
       function startListeningAfterWord(sessionId) {
-        if (sessionId !== speechSessionId) return;
-        if (!recognition) recognition = initRecognition();
+        if (sessionId !== speechSessionId || !isWordQuizActive) return;
+        recognition = initRecognition(sessionId);
         if (!recognition) {
+          stopAllAudioAndMic(false);
           setStatus("זיהוי דיבור לא נתמך בדפדפן זה.", "err");
           return;
         }
@@ -471,27 +494,40 @@
         try {
           recognition.start();
           listenTimeout = setTimeout(function () {
+            if (sessionId !== speechSessionId || !isWordQuizActive) return;
             if (isListening && !gotResultThisTurn) {
-              try { recognition.stop(); } catch (_) {}
-              handleNoAnswer();
+              try { recognition.abort(); } catch (_) {}
+              isListening = false;
+              handleNoAnswer(sessionId);
             }
           }, 4000);
         } catch (_) {}
       }
 
-      function speakWordAndListen() {
+      function runWordQuizTurn(sessionId) {
+        if (sessionId !== speechSessionId || !isWordQuizActive || !deck.length) return;
+        const item = deck[index];
+        setStatus("מקריא מילה... (לחיצה לעצירה)", "");
+        speakQueue([(item.w || "").split("(")[0].trim()], function () {
+          if (sessionId !== speechSessionId || !isWordQuizActive) return;
+          startListeningAfterWord(sessionId);
+        }, sessionId);
+      }
+
+      function toggleWordQuiz() {
+        if (isWordQuizActive) {
+          stopAllAudioAndMic(false);
+          setStatus("התרגול הקולי נעצר.", "");
+          return;
+        }
         if (!deck.length) return;
         stopAllAudioAndMic(false);
-        const item = deck[index];
+        isWordQuizActive = true;
         const sid = speechSessionId;
-        setStatus("מקריא מילה...", "");
-        // השהיה קצרה מאוד מאפשרת ל-Chrome לאפס את speechSynthesis אחרי abort/cancel
+        updateSpeakBtnUI();
         setTimeout(function () {
-          if (sid !== speechSessionId) return;
-          speakQueue([(item.w || "").split("(")[0].trim()], function () {
-            if (sid !== speechSessionId) return;
-            startListeningAfterWord(sid);
-          }, sid);
+          if (sid !== speechSessionId || !isWordQuizActive) return;
+          runWordQuizTurn(sid);
         }, 120);
       }
 
@@ -500,7 +536,6 @@
         if (!item) return;
         const wordPart = (item.w || "").split("(")[0].trim();
         const transPart = (item.t || "").trim();
-        // ללא פתיחה כפויה של answerBox — נשלט רק ע"י כפתור הצג/הסתר
         speakQueue([wordPart, "התרגום בעברית: " + transPart], onDone, sessionId);
       }
 
@@ -531,7 +566,7 @@
         runContinuousLoop(speechSessionId);
       }
 
-      function checkAnswer(spoken) {
+      function checkAnswer(spoken, sessionId) {
         const item = deck[index];
         const normSpoken = normalizeHebrew(spoken);
         const normTarget = normalizeHebrew(item.t);
@@ -543,33 +578,29 @@
           targetWords.some(function (tw) { return tw.length >= 2 && spokenWords.some(function (sw) { return sw === tw || sw.indexOf(tw) !== -1 || tw.indexOf(sw) !== -1; }); })
         );
         attemptCount += 1;
+        if (recognition && isListening) {
+          try { recognition.stop(); } catch (_) {}
+        }
+        clearListenTimer();
+
         if (isMatch) {
           correctCount += 1;
           setStatus('מעולה! זוהה: "' + spoken + '" — תואם לתרגום. עוברים למילה הבאה...', "ok");
           updateScoreText();
-
-          // עצירה יזומה ונקייה של המיקרופון מיד עם זיהוי תשובה נכונה
-          if (recognition && isListening) {
-            try { recognition.stop(); } catch (_) {}
-          }
-          clearListenTimer();
-
-          const sid = speechSessionId;
-          if (nextWordTimer) clearTimeout(nextWordTimer);
-          nextWordTimer = setTimeout(function () {
-            if (sid !== speechSessionId || !deck.length) return;
-            index = (index + 1) % deck.length;
-            renderCard();
-            // הפעלה מחדש של הקראת המילה הבאה + האזנה
-            speakWordAndListen();
-          }, 1200);
-          return;
         } else {
           setStatus('זוהה: "' + spoken + '" — תשובה שגויה, נוספה לרשימת החזרה.', "warn");
           recordMistake(item, spoken);
           buildTabs();
           updateScoreText();
         }
+
+        if (nextWordTimer) clearTimeout(nextWordTimer);
+        nextWordTimer = setTimeout(function () {
+          if (sessionId !== speechSessionId || !isWordQuizActive || !deck.length) return;
+          index = (index + 1) % deck.length;
+          renderCard();
+          runWordQuizTurn(sessionId);
+        }, 1200);
       }
 
       function exportMistakesCsv() {
@@ -594,7 +625,7 @@
         URL.revokeObjectURL(url);
       }
 
-      speakBtn.addEventListener("click", speakWordAndListen);
+      speakBtn.addEventListener("click", toggleWordQuiz);
       speakBothBtn.addEventListener("click", toggleContinuousReading);
       document.getElementById("revealBtn").addEventListener("click", function () {
         isAnswerVisible = !isAnswerVisible;
