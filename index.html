@@ -44,8 +44,13 @@
     .answer-title { font-size: 0.72rem; color: var(--muted); margin: 0 0 1px 0; }
     .answer-main { font-size: 1rem; font-weight: 700; color: var(--text); margin: 0 0 4px 0; white-space: pre-line; }
     .example-block { font-size: 0.82rem; line-height: 1.25; color: #334155; border-top: 1px solid #e2e8f0; padding-top: 4px; margin-top: 4px; white-space: pre-line; }
-    .options-row { display: flex; justify-content: center; align-items: center; font-size: 0.82rem; color: var(--muted); gap: 18px; flex-wrap: wrap; padding-top: 2px; }
-    .toggle-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .options-row { display: flex; justify-content: center; align-items: center; font-size: 0.8rem; color: var(--muted); gap: 10px; flex-wrap: nowrap; white-space: nowrap; padding-top: 2px; }
+    .toggle-label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .delay-label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.78rem; color: var(--text); }
+    .delay-select { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 3px 5px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    @media (max-width: 520px) {
+      .options-row { flex-wrap: wrap; white-space: normal; gap: 8px 12px; }
+    }
     .mistakes-panel { background: var(--card); border-radius: 16px; padding: 12px 14px; border: 1px solid var(--border); box-shadow: var(--shadow); }
     .mistakes-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
     .mistakes-header h2 { margin: 0; font-size: 0.96rem; color: var(--danger); }
@@ -102,6 +107,14 @@
       <div class="options-row">
         <label class="toggle-label"><input type="checkbox" id="hideWordToggle" /> הסתר תעתיק</label>
         <label class="toggle-label"><input type="checkbox" id="shuffleToggle" checked /> ערבוב אקראי</label>
+        <label class="delay-label">
+          מילה+תרגום:
+          <select id="bothDelaySelect" class="delay-select" aria-label="השהיית הקראת מילה+תרגום בשניות"></select>
+        </label>
+        <label class="delay-label">
+          מילה:
+          <select id="wordDelaySelect" class="delay-select" aria-label="השהיית הקראת מילה בשניות"></select>
+        </label>
       </div>
     </div>
 
@@ -151,6 +164,57 @@
       const speakBothBtn = document.getElementById("speakBothBtn");
       const hideWordToggle = document.getElementById("hideWordToggle");
       const shuffleToggle = document.getElementById("shuffleToggle");
+      const bothDelaySelect = document.getElementById("bothDelaySelect");
+      const wordDelaySelect = document.getElementById("wordDelaySelect");
+      const DELAY_STORAGE_KEY = "arabic_quiz_delays_v1";
+
+      function clampDelaySec(val, fallback) {
+        const n = parseInt(val, 10);
+        if (Number.isNaN(n)) return fallback;
+        return Math.min(20, Math.max(2, n));
+      }
+
+      function populateDelaySelect(selectEl, defaultVal) {
+        selectEl.innerHTML = "";
+        for (let sec = 2; sec <= 20; sec++) {
+          const opt = document.createElement("option");
+          opt.value = String(sec);
+          opt.textContent = sec + " שנ'";
+          if (sec === defaultVal) opt.selected = true;
+          selectEl.appendChild(opt);
+        }
+      }
+
+      function loadDelays() {
+        try {
+          const raw = localStorage.getItem(DELAY_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            bothSec: clampDelaySec(parsed.bothSec, 3),
+            wordSec: clampDelaySec(parsed.wordSec, 4)
+          };
+        } catch (_) {
+          return { bothSec: 3, wordSec: 4 };
+        }
+      }
+
+      function getBothDelaySec() { return clampDelaySec(bothDelaySelect.value, 3); }
+      function getWordDelaySec() { return clampDelaySec(wordDelaySelect.value, 4); }
+
+      function saveDelays() {
+        try {
+          localStorage.setItem(DELAY_STORAGE_KEY, JSON.stringify({
+            bothSec: getBothDelaySec(),
+            wordSec: getWordDelaySec()
+          }));
+        } catch (_) {}
+      }
+
+      const initialDelays = loadDelays();
+      populateDelaySelect(bothDelaySelect, initialDelays.bothSec);
+      populateDelaySelect(wordDelaySelect, initialDelays.wordSec);
+      bothDelaySelect.addEventListener("change", saveDelays);
+      wordDelaySelect.addEventListener("change", saveDelays);
       const mistakesTitle = document.getElementById("mistakesTitle");
       const mistakesList = document.getElementById("mistakesList");
 
@@ -306,7 +370,7 @@
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) return null;
         const rec = new SR(); rec.lang = "he-IL"; rec.interimResults = false; rec.maxAlternatives = 1;
-        rec.onstart = function () { if (sessionId !== speechSessionId || !isWordQuizActive) return; isListening = true; gotResultThisTurn = false; speakBtn.classList.add("listening"); speakBtn.textContent = "⏹ מאזין... (4 שניות)"; setStatus("דבר/י עכשיו את התרגום בעברית... (לחיצה לעצירה)", ""); };
+        rec.onstart = function () { if (sessionId !== speechSessionId || !isWordQuizActive) return; isListening = true; gotResultThisTurn = false; speakBtn.classList.add("listening"); speakBtn.textContent = "⏹ מאזין... (" + getWordDelaySec() + " שניות)"; setStatus("דבר/י עכשיו את התרגום בעברית... (לחיצה לעצירה)", ""); };
         rec.onresult = function (e) { if (sessionId !== speechSessionId || !isWordQuizActive) return; clearListenTimer(); gotResultThisTurn = true; const spoken = (e.results && e.results[0] && e.results[0][0]) ? e.results[0][0].transcript : ""; checkAnswer(spoken, sessionId); };
         rec.onerror = function (e) { if (sessionId !== speechSessionId) return; clearListenTimer(); if (e.error === "not-allowed") { stopAllAudioAndMic(false); setStatus("אין הרשאת מיקרופון. פתח/י דרך HTTPS ב-Chrome.", "err"); } else if (e.error !== "aborted" && isWordQuizActive && !gotResultThisTurn) handleNoAnswer(sessionId); };
         rec.onend = function () { clearListenTimer(); isListening = false; updateSpeakBtnUI(); };
@@ -317,7 +381,7 @@
         if (sessionId !== speechSessionId || !isWordQuizActive) return;
         const item = deck[index]; if (!item) return;
         attemptCount += 1; recordMistake(item, "לא התקבלה תשובה"); buildTabs(); updateScoreText();
-        setStatus("לא התקבלה תשובה תוך 4 שניות — המילה נוספה לרשימת החזרה.", "warn");
+        setStatus("לא התקבלה תשובה תוך " + getWordDelaySec() + " שניות — המילה נוספה לרשימת החזרה.", "warn");
         nextWordTimer = setTimeout(function () { if (sessionId !== speechSessionId || !isWordQuizActive || !deck.length) return; index = (index + 1) % deck.length; renderCard(); runWordQuizTurn(sessionId); }, 1200);
       }
 
@@ -331,7 +395,7 @@
           listenTimeout = setTimeout(function () {
             if (sessionId !== speechSessionId || !isWordQuizActive) return;
             if (isListening && !gotResultThisTurn) { try { recognition.abort(); } catch (_) {} isListening = false; handleNoAnswer(sessionId); }
-          }, 4000);
+          }, getWordDelaySec() * 1000);
         } catch (_) {}
       }
 
@@ -351,11 +415,12 @@
 
       function runContinuousLoop(sessionId) {
         if (!isContinuousReading || sessionId !== speechSessionId || !deck.length) return;
-        renderCard(); setStatus("מקריא ברצף (השהיה 3 שניות בין מילים)...", "ok");
+        const bothDelaySec = getBothDelaySec();
+        renderCard(); setStatus("מקריא ברצף (השהיה " + bothDelaySec + " שניות בין מילים)...", "ok");
         const item = deck[index];
         speakQueue([(item.w || "").split("(")[0].trim(), "התרגום בעברית: " + (item.t || "").trim()], function () {
           if (!isContinuousReading || sessionId !== speechSessionId) return;
-          advanceTimer = setTimeout(function () { if (!isContinuousReading || sessionId !== speechSessionId) return; index = (index + 1) % deck.length; runContinuousLoop(sessionId); }, 3000);
+          advanceTimer = setTimeout(function () { if (!isContinuousReading || sessionId !== speechSessionId) return; index = (index + 1) % deck.length; runContinuousLoop(sessionId); }, bothDelaySec * 1000);
         }, sessionId);
       }
 
